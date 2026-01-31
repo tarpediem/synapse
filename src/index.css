@@ -65,6 +65,13 @@ body {
     0 0 40px rgba(168, 85, 247, 0.1);
 }
 
+.glass-mini {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
 /* Glow effects */
 .glow-purple {
   box-shadow: 0 0 20px rgba(168, 85, 247, 0.3);

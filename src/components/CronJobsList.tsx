@@ -1,11 +1,50 @@
+import { useState } from 'react'
 import type { CronJob } from '../types/openclaw'
+import { runCronJob, toggleCronJob } from '../lib/api'
 
 interface CronJobsListProps {
   jobs: CronJob[]
   loading: boolean
+  onJobUpdated?: () => void
 }
 
-export function CronJobsList({ jobs, loading }: CronJobsListProps) {
+export function CronJobsList({ jobs, loading, onJobUpdated }: CronJobsListProps) {
+  const [runningJobs, setRunningJobs] = useState<Set<string>>(new Set())
+  const [togglingJobs, setTogglingJobs] = useState<Set<string>>(new Set())
+
+  const handleRun = async (jobId: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (runningJobs.has(jobId)) return
+    
+    setRunningJobs(prev => new Set([...prev, jobId]))
+    try {
+      await runCronJob(jobId)
+      onJobUpdated?.()
+    } finally {
+      setRunningJobs(prev => {
+        const next = new Set(prev)
+        next.delete(jobId)
+        return next
+      })
+    }
+  }
+
+  const handleToggle = async (job: CronJob, e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (togglingJobs.has(job.id)) return
+    
+    setTogglingJobs(prev => new Set([...prev, job.id]))
+    try {
+      await toggleCronJob(job.id, !job.enabled)
+      onJobUpdated?.()
+    } finally {
+      setTogglingJobs(prev => {
+        const next = new Set(prev)
+        next.delete(job.id)
+        return next
+      })
+    }
+  }
   if (loading) {
     return (
       <div className="space-y-3">
@@ -92,10 +131,10 @@ export function CronJobsList({ jobs, loading }: CronJobsListProps) {
               </div>
             </div>
             
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               {job.state?.lastRunAtMs && (
-                <div className="text-right">
-                  <div className="text-xs text-gray-500">Last run</div>
+                <div className="text-right hidden sm:block">
+                  <div className="text-xs text-gray-500">Last</div>
                   <div className={`text-sm ${getStatusColor(job.state.lastStatus)}`}>
                     {formatTime(job.state.lastRunAtMs)}
                   </div>
@@ -103,16 +142,54 @@ export function CronJobsList({ jobs, loading }: CronJobsListProps) {
               )}
               
               {job.state?.nextRunAtMs && (
-                <div className="text-right">
+                <div className="text-right hidden sm:block">
                   <div className="text-xs text-gray-500">Next</div>
                   <div className="text-sm text-gray-400">
                     {formatTime(job.state.nextRunAtMs)}
                   </div>
                 </div>
               )}
+
+              {/* Run Now Button */}
+              <button
+                onClick={(e) => handleRun(job.id, e)}
+                disabled={runningJobs.has(job.id) || !job.enabled}
+                className={`
+                  px-2 py-1 rounded-lg text-xs font-medium
+                  transition-all duration-200
+                  ${runningJobs.has(job.id)
+                    ? 'bg-gray-600/50 text-gray-400 cursor-wait'
+                    : job.enabled
+                      ? 'bg-blue-500/20 text-blue-400 hover:bg-blue-500/40 border border-blue-500/30'
+                      : 'bg-gray-600/30 text-gray-500 cursor-not-allowed border border-gray-500/20'
+                  }
+                `}
+                title="Run now"
+              >
+                {runningJobs.has(job.id) ? '⏳' : '▶️'}
+              </button>
+
+              {/* Toggle Button */}
+              <button
+                onClick={(e) => handleToggle(job, e)}
+                disabled={togglingJobs.has(job.id)}
+                className={`
+                  px-2 py-1 rounded-lg text-xs font-medium
+                  transition-all duration-200
+                  ${togglingJobs.has(job.id)
+                    ? 'bg-gray-600/50 text-gray-400 cursor-wait'
+                    : job.enabled
+                      ? 'bg-orange-500/20 text-orange-400 hover:bg-orange-500/40 border border-orange-500/30'
+                      : 'bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/30'
+                  }
+                `}
+                title={job.enabled ? 'Disable' : 'Enable'}
+              >
+                {togglingJobs.has(job.id) ? '⏳' : job.enabled ? '⏸️' : '▶️'}
+              </button>
               
               <div className={`
-                w-3 h-3 rounded-full
+                w-3 h-3 rounded-full flex-shrink-0
                 ${job.enabled 
                   ? 'bg-green-400 shadow-[0_0_10px_rgba(34,197,94,0.6)] animate-pulse' 
                   : 'bg-gray-600'

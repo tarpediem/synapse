@@ -1,11 +1,33 @@
+import { useState } from 'react'
 import type { Session } from '../types/openclaw'
+import { killSession } from '../lib/api'
 
 interface SessionsListProps {
   sessions: Session[]
   loading: boolean
+  onSessionKilled?: () => void
 }
 
-export function SessionsList({ sessions, loading }: SessionsListProps) {
+export function SessionsList({ sessions, loading, onSessionKilled }: SessionsListProps) {
+  const [killingKeys, setKillingKeys] = useState<Set<string>>(new Set())
+
+  const handleKill = async (sessionKey: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (killingKeys.has(sessionKey)) return
+    
+    setKillingKeys(prev => new Set([...prev, sessionKey]))
+    try {
+      await killSession(sessionKey)
+      onSessionKilled?.()
+    } finally {
+      setKillingKeys(prev => {
+        const next = new Set(prev)
+        next.delete(sessionKey)
+        return next
+      })
+    }
+  }
+
   if (loading) {
     return (
       <div className="space-y-3">
@@ -84,20 +106,38 @@ export function SessionsList({ sessions, loading }: SessionsListProps) {
                 </div>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-sm text-gray-400">
-                {formatTime(session.updatedAt)}
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <div className="text-sm text-gray-400">
+                  {formatTime(session.updatedAt)}
+                </div>
+                {session.model && (
+                  <div className="text-xs text-purple-400">
+                    {session.model.split('/').pop()}
+                  </div>
+                )}
+                {session.totalTokens !== undefined && (
+                  <div className="text-xs text-gray-500">
+                    {session.totalTokens.toLocaleString()} tokens
+                  </div>
+                )}
               </div>
-              {session.model && (
-                <div className="text-xs text-purple-400">
-                  {session.model.split('/').pop()}
-                </div>
-              )}
-              {session.totalTokens !== undefined && (
-                <div className="text-xs text-gray-500">
-                  {session.totalTokens.toLocaleString()} tokens
-                </div>
-              )}
+              {/* Kill Button */}
+              <button
+                onClick={(e) => handleKill(session.key, e)}
+                disabled={killingKeys.has(session.key)}
+                className={`
+                  px-2 py-1 rounded-lg text-xs font-medium
+                  transition-all duration-200
+                  ${killingKeys.has(session.key)
+                    ? 'bg-gray-600/50 text-gray-400 cursor-not-allowed'
+                    : 'bg-red-500/20 text-red-400 hover:bg-red-500/40 hover:text-red-300 border border-red-500/30'
+                  }
+                `}
+                title="Kill session"
+              >
+                {killingKeys.has(session.key) ? '⏳' : '💀'}
+              </button>
             </div>
           </div>
         )

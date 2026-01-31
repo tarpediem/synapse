@@ -12,6 +12,9 @@ export {
   useActiveSessions
 } from './useOpenClaw'
 
+export { useActivityLog } from './useActivityLog'
+export type { ActivityEntry } from './useActivityLog'
+
 export type {
   Session,
   CronJob,
