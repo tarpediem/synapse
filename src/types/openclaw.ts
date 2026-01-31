@@ -1,12 +1,40 @@
-// OpenClaw API Types
+// OpenClaw API Types - Exact API response structures
 
 export interface Session {
-  sessionKey: string
-  kind: string
-  agentId?: string
-  channel?: string
-  lastActivity?: string
-  messageCount?: number
+  key: string              // ex: "agent:main:main"
+  kind: string             // "other"
+  channel: string          // "telegram", "signal", "webchat"
+  displayName?: string
+  label?: string           // pour subagents
+  updatedAt: number        // timestamp ms
+  model?: string           // "claude-opus-4-5"
+  totalTokens?: number
+}
+
+export interface CronJob {
+  id: string
+  name: string
+  description?: string
+  enabled: boolean
+  schedule: {
+    kind: string
+    expr: string
+    tz: string
+  }
+  state?: {
+    nextRunAtMs?: number
+    lastRunAtMs?: number
+    lastStatus?: string    // "ok" | "error"
+  }
+}
+
+export interface Node {
+  nodeId: string
+  displayName: string      // ex: "crevette"
+  platform: string         // "linux", "ios", "macos"
+  remoteIp?: string
+  paired: boolean
+  connected: boolean
 }
 
 export interface Agent {
@@ -27,32 +55,13 @@ export interface AgentIdentity {
   avatar?: string
 }
 
-export interface CronJob {
-  id: string
-  text: string
-  schedule: string
-  enabled: boolean
-  lastRun?: string
-  nextRun?: string
-  lastResult?: 'success' | 'error'
-}
-
 export interface GatewayStatus {
-  status: 'running' | 'stopped' | 'error'
+  status: 'running' | 'stopped' | 'error' | 'offline'
   version: string
   uptime?: number
   pid?: number
-  channels: string[]
+  channels?: string[]
   agents?: string[]
-}
-
-export interface Node {
-  id: string
-  name: string
-  platform: string
-  status: 'online' | 'offline'
-  lastSeen?: string
-  capabilities?: string[]
 }
 
 export interface MemoryFile {

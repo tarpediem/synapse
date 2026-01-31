@@ -20,7 +20,7 @@ function App() {
   const { data: memoryFiles, loading: memoryLoading, error: memoryError } = useMemoryFiles('main')
 
   const activeJobs = jobs.filter((j) => j.enabled).length
-  const onlineNodes = nodes.filter((n) => n.status === 'online').length
+  const onlineNodes = nodes.filter((n) => n.connected).length
 
   return (
     <div className="min-h-screen text-white">

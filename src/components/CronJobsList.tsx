@@ -28,7 +28,7 @@ export function CronJobsList({ jobs, loading }: CronJobsListProps) {
     )
   }
 
-  const formatSchedule = (schedule: string) => {
+  const formatSchedule = (expr: string) => {
     const patterns: Record<string, string> = {
       '*/30 * * * *': 'Every 30 min',
       '*/15 * * * *': 'Every 15 min',
@@ -38,17 +38,25 @@ export function CronJobsList({ jobs, loading }: CronJobsListProps) {
       '0 9 * * *': 'Daily 9am',
       '0 4 * * *': 'Daily 4am',
     }
-    return patterns[schedule] || schedule
+    return patterns[expr] || expr
   }
 
-  const formatTime = (iso?: string) => {
-    if (!iso) return '—'
-    const d = new Date(iso)
+  const formatTime = (timestampMs?: number) => {
+    if (!timestampMs) return '—'
+    const d = new Date(timestampMs)
     return d.toLocaleTimeString('en-US', { 
       hour: '2-digit', 
       minute: '2-digit',
       hour12: false 
     })
+  }
+
+  const getStatusColor = (status?: string) => {
+    switch (status) {
+      case 'ok': return 'text-green-400'
+      case 'error': return 'text-red-400'
+      default: return 'text-gray-500'
+    }
   }
 
   return (
@@ -67,20 +75,39 @@ export function CronJobsList({ jobs, loading }: CronJobsListProps) {
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
-              <div className="font-medium text-sm truncate" title={job.text}>
-                {job.text.length > 50 ? job.text.slice(0, 50) + '...' : job.text}
+              <div className="font-medium text-sm truncate" title={job.name}>
+                {job.name}
               </div>
+              {job.description && (
+                <div className="text-xs text-gray-500 truncate mt-0.5" title={job.description}>
+                  {job.description}
+                </div>
+              )}
               <div className="flex items-center gap-3 mt-2 text-xs">
                 <span className="text-gray-500 font-mono">{job.id.slice(0, 8)}</span>
-                <span className="text-purple-400">{formatSchedule(job.schedule)}</span>
+                <span className="text-purple-400">{formatSchedule(job.schedule.expr)}</span>
+                {job.schedule.tz && job.schedule.tz !== 'UTC' && (
+                  <span className="text-gray-600">{job.schedule.tz}</span>
+                )}
               </div>
             </div>
             
             <div className="flex items-center gap-3">
-              {job.lastRun && (
+              {job.state?.lastRunAtMs && (
                 <div className="text-right">
                   <div className="text-xs text-gray-500">Last run</div>
-                  <div className="text-sm text-gray-400">{formatTime(job.lastRun)}</div>
+                  <div className={`text-sm ${getStatusColor(job.state.lastStatus)}`}>
+                    {formatTime(job.state.lastRunAtMs)}
+                  </div>
+                </div>
+              )}
+              
+              {job.state?.nextRunAtMs && (
+                <div className="text-right">
+                  <div className="text-xs text-gray-500">Next</div>
+                  <div className="text-sm text-gray-400">
+                    {formatTime(job.state.nextRunAtMs)}
+                  </div>
                 </div>
               )}
               

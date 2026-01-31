@@ -33,10 +33,10 @@ export function ActivityChart({ sessions, loading }: ActivityChartProps) {
       hourStart.setMinutes(0, 0, 0)
       const hourEnd = new Date(hourStart.getTime() + 60 * 60 * 1000)
 
-      // Count sessions active during this hour
+      // Count sessions active during this hour (using updatedAt timestamp)
       const count = sessions.filter((session) => {
-        if (!session.lastActivity) return false
-        const lastActivity = new Date(session.lastActivity)
+        if (!session.updatedAt) return false
+        const lastActivity = new Date(session.updatedAt)
         return lastActivity >= hourStart && lastActivity < hourEnd
       }).length
 

@@ -39,29 +39,11 @@ export function NodesList({ nodes, loading }: NodesListProps) {
     }
   }
 
-  const getStatusColor = (status: string) => {
-    return status === 'online' 
-      ? 'bg-green-500 shadow-lg shadow-green-500/50' 
-      : 'bg-gray-500'
-  }
-
-  const formatLastSeen = (lastSeen?: string) => {
-    if (!lastSeen) return 'Unknown'
-    const date = new Date(lastSeen)
-    const now = new Date()
-    const diff = now.getTime() - date.getTime()
-    
-    if (diff < 60000) return 'Just now'
-    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
-    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
-    return date.toLocaleDateString()
-  }
-
   return (
     <div className="space-y-3">
       {nodes.map((node, idx) => (
         <div
-          key={node.id}
+          key={node.nodeId}
           className="group p-4 rounded-lg bg-white/5 border border-white/10 
                      hover:border-purple-500/50 hover:bg-white/10
                      transform hover:scale-[1.02] hover:-translate-y-0.5
@@ -80,25 +62,39 @@ export function NodesList({ nodes, loading }: NodesListProps) {
             {/* Node Info */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-medium truncate">{node.name}</span>
+                <span className="font-medium truncate">{node.displayName}</span>
                 <span 
-                  className={`w-2 h-2 rounded-full ${getStatusColor(node.status)} 
-                              transition-all duration-300 ${node.status === 'online' ? 'animate-pulse' : ''}`}
+                  className={`w-2 h-2 rounded-full transition-all duration-300 
+                    ${node.connected 
+                      ? 'bg-green-500 shadow-lg shadow-green-500/50 animate-pulse' 
+                      : 'bg-gray-500'
+                    }`}
                 />
               </div>
               <div className="text-sm text-gray-500 flex items-center gap-2 mt-1">
                 <span className="capitalize">{node.platform}</span>
-                <span className="text-gray-600">•</span>
-                <span>{formatLastSeen(node.lastSeen)}</span>
+                {node.remoteIp && (
+                  <>
+                    <span className="text-gray-600">•</span>
+                    <span className="font-mono text-xs">{node.remoteIp}</span>
+                  </>
+                )}
               </div>
             </div>
 
-            {/* Status Badge */}
-            <div className={`px-3 py-1 rounded-full text-xs font-medium transition-colors duration-300
-                            ${node.status === 'online' 
+            {/* Status Badges */}
+            <div className="flex items-center gap-2">
+              {node.paired && (
+                <div className="px-2 py-0.5 rounded-full text-xs bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                  Paired
+                </div>
+              )}
+              <div className={`px-3 py-1 rounded-full text-xs font-medium transition-colors duration-300
+                            ${node.connected 
                               ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
                               : 'bg-gray-500/20 text-gray-400 border border-gray-500/30'}`}>
-              {node.status}
+                {node.connected ? 'Online' : 'Offline'}
+              </div>
             </div>
           </div>
         </div>

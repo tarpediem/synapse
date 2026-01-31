@@ -31,7 +31,7 @@ export function SessionsList({ sessions, loading }: SessionsListProps) {
     )
   }
 
-  const getKindConfig = (kind: string) => {
+  const getChannelConfig = (channel: string) => {
     const configs: Record<string, { emoji: string; color: string }> = {
       telegram: { emoji: '📱', color: 'from-blue-500/20 to-blue-600/10' },
       signal: { emoji: '💬', color: 'from-blue-400/20 to-blue-500/10' },
@@ -40,12 +40,11 @@ export function SessionsList({ sessions, loading }: SessionsListProps) {
       webchat: { emoji: '🌐', color: 'from-green-500/20 to-green-600/10' },
       cron: { emoji: '⏰', color: 'from-yellow-500/20 to-yellow-600/10' },
     }
-    return configs[kind] || { emoji: '🤖', color: 'from-gray-500/20 to-gray-600/10' }
+    return configs[channel] || { emoji: '🤖', color: 'from-gray-500/20 to-gray-600/10' }
   }
 
-  const formatTime = (iso?: string) => {
-    if (!iso) return 'N/A'
-    const d = new Date(iso)
+  const formatTime = (timestampMs: number) => {
+    const d = new Date(timestampMs)
     const now = new Date()
     const diffMs = now.getTime() - d.getTime()
     const diffMins = Math.floor(diffMs / 60000)
@@ -59,10 +58,10 @@ export function SessionsList({ sessions, loading }: SessionsListProps) {
   return (
     <div className="space-y-2">
       {sessions.map((session) => {
-        const config = getKindConfig(session.kind)
+        const config = getChannelConfig(session.channel)
         return (
           <div
-            key={session.sessionKey}
+            key={session.key}
             className={`
               flex items-center justify-between 
               rounded-xl px-4 py-3
@@ -78,20 +77,25 @@ export function SessionsList({ sessions, loading }: SessionsListProps) {
               </div>
               <div>
                 <div className="font-medium text-sm">
-                  {session.agentId || session.channel || session.kind}
+                  {session.displayName || session.label || session.channel}
                 </div>
                 <div className="text-xs text-gray-500 font-mono">
-                  {session.sessionKey.slice(0, 24)}...
+                  {session.key.length > 24 ? session.key.slice(0, 24) + '...' : session.key}
                 </div>
               </div>
             </div>
             <div className="text-right">
               <div className="text-sm text-gray-400">
-                {formatTime(session.lastActivity)}
+                {formatTime(session.updatedAt)}
               </div>
-              {session.messageCount !== undefined && (
+              {session.model && (
+                <div className="text-xs text-purple-400">
+                  {session.model.split('/').pop()}
+                </div>
+              )}
+              {session.totalTokens !== undefined && (
                 <div className="text-xs text-gray-500">
-                  {session.messageCount} msgs
+                  {session.totalTokens.toLocaleString()} tokens
                 </div>
               )}
             </div>

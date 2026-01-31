@@ -19,7 +19,7 @@ interface CronTimelineProps {
 interface TimelineEntry {
   hour: number
   hourLabel: string
-  jobs: { id: string; text: string; status: 'success' | 'error' | 'pending' }[]
+  jobs: { id: string; name: string; status: 'ok' | 'error' | 'pending' }[]
   successCount: number
   errorCount: number
   pendingCount: number
@@ -45,27 +45,27 @@ export function CronTimeline({ jobs, loading }: CronTimelineProps) {
       // Find jobs that ran or will run in this hour
       const hourJobs = jobs
         .filter((job) => {
-          if (job.lastRun) {
-            const lastRun = new Date(job.lastRun)
+          if (job.state?.lastRunAtMs) {
+            const lastRun = new Date(job.state.lastRunAtMs)
             return lastRun >= hourDate && lastRun < hourEnd
           }
-          if (job.nextRun) {
-            const nextRun = new Date(job.nextRun)
+          if (job.state?.nextRunAtMs) {
+            const nextRun = new Date(job.state.nextRunAtMs)
             return nextRun >= hourDate && nextRun < hourEnd
           }
           return false
         })
         .map((job) => ({
           id: job.id,
-          text: job.text.slice(0, 30),
-          status: job.lastResult || 'pending' as const,
+          name: job.name.slice(0, 30),
+          status: (job.state?.lastStatus || 'pending') as 'ok' | 'error' | 'pending',
         }))
 
       data.push({
         hour,
         hourLabel: `${hour.toString().padStart(2, '0')}:00`,
         jobs: hourJobs,
-        successCount: hourJobs.filter((j) => j.status === 'success').length,
+        successCount: hourJobs.filter((j) => j.status === 'ok').length,
         errorCount: hourJobs.filter((j) => j.status === 'error').length,
         pendingCount: hourJobs.filter((j) => j.status === 'pending').length,
       })
@@ -79,8 +79,8 @@ export function CronTimeline({ jobs, loading }: CronTimelineProps) {
   // Stats
   const stats = useMemo(() => {
     const enabledJobs = jobs.filter((j) => j.enabled)
-    const successJobs = jobs.filter((j) => j.lastResult === 'success')
-    const errorJobs = jobs.filter((j) => j.lastResult === 'error')
+    const successJobs = jobs.filter((j) => j.state?.lastStatus === 'ok')
+    const errorJobs = jobs.filter((j) => j.state?.lastStatus === 'error')
 
     return {
       total: jobs.length,
@@ -164,14 +164,14 @@ export function CronTimeline({ jobs, loading }: CronTimelineProps) {
                           <div key={i} className="flex items-center gap-2">
                             <span
                               className={`w-2 h-2 rounded-full ${
-                                job.status === 'success'
+                                job.status === 'ok'
                                   ? 'bg-green-500'
                                   : job.status === 'error'
                                   ? 'bg-red-500'
                                   : 'bg-purple-500'
                               }`}
                             ></span>
-                            <span className="text-gray-300">{job.text}</span>
+                            <span className="text-gray-300">{job.name}</span>
                           </div>
                         ))}
                       </div>
@@ -202,13 +202,13 @@ export function CronTimeline({ jobs, loading }: CronTimelineProps) {
       </div>
 
       {/* Upcoming jobs */}
-      {jobs.filter((j) => j.enabled && j.nextRun).length > 0 && (
+      {jobs.filter((j) => j.enabled && j.state?.nextRunAtMs).length > 0 && (
         <div className="text-xs">
           <div className="text-gray-500 mb-2">Next scheduled:</div>
           <div className="flex flex-wrap gap-2">
             {jobs
-              .filter((j) => j.enabled && j.nextRun)
-              .sort((a, b) => new Date(a.nextRun!).getTime() - new Date(b.nextRun!).getTime())
+              .filter((j) => j.enabled && j.state?.nextRunAtMs)
+              .sort((a, b) => (a.state?.nextRunAtMs || 0) - (b.state?.nextRunAtMs || 0))
               .slice(0, 3)
               .map((job) => (
                 <div
@@ -216,12 +216,12 @@ export function CronTimeline({ jobs, loading }: CronTimelineProps) {
                   className="bg-purple-500/10 border border-purple-500/20 rounded-lg px-2 py-1"
                 >
                   <span className="text-purple-400">
-                    {new Date(job.nextRun!).toLocaleTimeString('en-US', {
+                    {new Date(job.state!.nextRunAtMs!).toLocaleTimeString('en-US', {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
                   </span>
-                  <span className="text-gray-500 ml-1">{job.text.slice(0, 20)}...</span>
+                  <span className="text-gray-500 ml-1">{job.name.slice(0, 20)}...</span>
                 </div>
               ))}
           </div>

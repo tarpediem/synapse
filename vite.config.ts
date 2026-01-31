@@ -10,9 +10,13 @@ export default defineConfig({
     host: true,
     proxy: {
       '/api': {
+        target: 'http://localhost:3334',
+        changeOrigin: true
+      },
+      '/gateway': {
         target: 'http://localhost:18789',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
+        rewrite: (path) => path.replace(/^\/gateway/, '')
       }
     }
   },
